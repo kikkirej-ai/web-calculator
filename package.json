@@ -1,6 +1,6 @@
 {
   "name": "web-calculator",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Tally — a client-only web calculator (TypeScript + Vite, no framework).",
   "type": "module",

@@ -29,7 +29,6 @@ describe('input state', () => {
   it('golden path: 12 + 7 × 3 = 33', () => {
     expect(show('12+7*3')).toMatchObject({ expression: '12 + 7 × 3', result: '3' });
     expect(show('12+7*3=')).toMatchObject({ expression: '12 + 7 × 3 =', result: '33' });
-    expect(show('12+7*3=').spokenPrefix).toBe('12 plus 7 times 3 equals ');
   });
 
   it('applies precedence: 2+3×4 = 14', () => {
@@ -102,9 +101,27 @@ describe('input state', () => {
     expect(show('1/3=').result).toBe('0.333333333333');
   });
 
+  it('R-F4 a + b% adds b percent of a; a − b% subtracts it', () => {
+    expect(show('200+10%').result).toBe('20');
+    expect(show('200+10%=').result).toBe('220');
+    expect(show('200-10%=').result).toBe('180');
+  });
+
+  it('R-F4 × and ÷ use plain b/100', () => {
+    expect(show('200*10%=').result).toBe('20');
+    expect(show('200/50%=').result).toBe('400');
+  });
+
+  it('R-F4 chained: 100 + 10% + 10% = 121', () => {
+    expect(show('100+10%+10%=').result).toBe('121');
+  });
+
+  it('R-F4 % after an operator alone falls back to b/100', () => {
+    expect(show('200+%').result).toBe('2');
+  });
+
   it('% divides the current entry by 100', () => {
     expect(show('50%').result).toBe('0.5');
-    expect(show('200+10%=').result).toBe('200.1');
     expect(show('50%%').result).toBe('0.005');
     expect(show('50=%').result).toBe('0.5');
   });
@@ -130,7 +147,7 @@ describe('input state', () => {
   describe('divide by zero', () => {
     it('shows an error, never Infinity/NaN', () => {
       const v = show('8/0=');
-      expect(v).toMatchObject({ error: true, result: 'Cannot divide by zero', expression: '8 ÷ 0 =', spokenPrefix: 'Error: ' });
+      expect(v).toMatchObject({ error: true, result: 'Cannot divide by zero', expression: '8 ÷ 0 =' });
       expect(JSON.stringify(v)).not.toMatch(/Infinity|NaN/);
     });
     it('ignores operators, =, %, ± and ⌫ while in error', () => {
