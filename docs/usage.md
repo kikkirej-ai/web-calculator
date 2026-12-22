@@ -18,10 +18,22 @@ There are no parentheses.
 | `=` | Calculate. After a result, pressing `=` again does nothing. |
 | `AC` | Clear everything, including errors. |
 | `⌫` (delete) | Remove the last typed character. Works only on a number you are typing, not on a result. |
-| `%` | Divide the current number by 100 (`50` → `0.5`). |
+| `%` | Percent, depending on context (see [Percent](#percent)). |
 | `±` | Switch the current number between positive and negative. Pressed right after an operator, it starts a negative number (`3 − ± 2 = 5`). |
 
 Typing a digit after a result starts a new calculation. Pressing an operator after a result continues from that result.
+
+## Percent
+
+The `%` key depends on the operator before the number:
+
+| You type | Meaning | Result |
+|---|---|---|
+| `200 + 10 %` | 10% **of 200**, added | `220` |
+| `200 − 10 %` | 10% **of 200**, subtracted | `180` |
+| `200 × 10 %` | 10 ÷ 100 | `20` |
+| `200 ÷ 10 %` | 10 ÷ 100 | `2000` |
+| `50 %` (alone) | 50 ÷ 100 | `0.5` |
 
 ## Keyboard shortcuts
 
@@ -31,12 +43,16 @@ Typing a digit after a result starts a new calculation. Pressing an operator aft
 | `.` or `,` | Decimal point |
 | `+` `-` `*` `/` | Add, subtract, multiply, divide |
 | `x` or `X` | Multiply |
-| `Enter` or `=` | Equals |
+| `Enter` or `=` | Equals. Enter always calculates, even after you clicked a key with the mouse. |
 | `Backspace` | Delete |
 | `Esc` | Clear (AC) |
 | `%` | Percent |
 
 `±` has no keyboard shortcut. Use the on-screen key.
+
+## Screen readers
+
+The display announces what you are building. After an operator you hear the running expression (for example "12 plus"). After `=` you hear the whole equation and result ("12 plus 7 times 3 equals 33"). The keys are named by their symbol, such as "÷ divide" and "× multiply", so voice-control users can say what they see.
 
 ## Results and display
 

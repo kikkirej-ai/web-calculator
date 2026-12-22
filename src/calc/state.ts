@@ -44,8 +44,7 @@ export const initialState: State = {
 
 const OPS = ['+', '-', '*', '/'];
 const isOp = (t: string | undefined): t is Op => t !== undefined && t.length === 1 && OPS.includes(t);
-const OP_GLYPH: Record<Op, string> = { '+': '+', '-': '−', '*': '×', '/': '÷' };
-const OP_WORD: Record<Op, string> = { '+': 'plus', '-': 'minus', '*': 'times', '/': 'divided by' };
+export const OP_GLYPH: Record<Op, string> = { '+': '+', '-': '−', '*': '×', '/': '÷' };
 
 /** Actions that are ignored while the calculator shows an error. */
 export const ERROR_DISABLED_KEYS = ['+', '-', '*', '/', '=', '%', 'SIGN', 'DEL'] as const;
@@ -141,13 +140,28 @@ export function reduce(state: State, action: Action): State {
         const entry = state.entry.startsWith('-') ? state.entry.slice(1) : `-${state.entry}`;
         return { ...state, entry };
       }
-      const value = action.type === 'percent' ? current / 100 : -current;
+      const value = action.type === 'percent' ? percentValue(state, current) : -current;
       const entry = formatNumber(value);
       if (state.status === 'result') {
         return { ...initialState, entry, entryMode: 'value' };
       }
       return { ...state, entry, entryMode: 'value' };
     }
+  }
+}
+
+/**
+ * b% after + or − is relative to the running value a (a + b% = a + a×b/100);
+ * otherwise (×, ÷, standalone, result) it is simply b/100.
+ */
+function percentValue(state: State, b: number): number {
+  const op = state.tokens[state.tokens.length - 1];
+  if (state.status !== 'input' || state.entryMode === 'consumed' || (op !== '+' && op !== '-')) return b / 100;
+  try {
+    const a = evaluate(state.tokens.slice(0, -1).join(' '));
+    return (a * b) / 100;
+  } catch {
+    return b / 100;
   }
 }
 
@@ -162,8 +176,6 @@ export interface View {
   expression: string;
   result: string;
   error: boolean;
-  /** Text prefixed to the live region so assistive tech hears the whole expression. */
-  spokenPrefix: string;
 }
 
 export function view(state: State): View {
@@ -172,7 +184,6 @@ export function view(state: State): View {
       expression: `${toDisplay(state.frozen)} =`,
       result: state.errorMessage,
       error: true,
-      spokenPrefix: 'Error: ',
     };
   }
   if (state.status === 'result') {
@@ -180,7 +191,6 @@ export function view(state: State): View {
       expression: `${toDisplay(state.frozen)} =`,
       result: toDisplay(state.entry),
       error: false,
-      spokenPrefix: `${spoken(state.frozen)} equals `,
     };
   }
   const typed = state.entryMode === 'consumed' ? [] : [state.entry];
@@ -190,17 +200,5 @@ export function view(state: State): View {
     expression: showExpression ? parts.join(' ') : '',
     result: toDisplay(state.entry),
     error: false,
-    spokenPrefix: '',
   };
-}
-
-function spoken(frozen: string): string {
-  return frozen
-    .split(' ')
-    .map((t) => {
-      const op = (Object.keys(OP_GLYPH) as Op[]).find((o) => OP_GLYPH[o] === t);
-      if (op) return OP_WORD[op];
-      return t.startsWith('-') ? `minus ${t.slice(1)}` : t;
-    })
-    .join(' ');
 }

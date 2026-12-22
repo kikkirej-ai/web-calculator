@@ -122,8 +122,12 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.reload();
     await page.keyboard.type('8/0=');
     for (const state of ['error', 'normal']) {
-      const { violations } = await new AxeBuilder({ page }).analyze();
-      const bad = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      const { violations } = await new AxeBuilder({ page })
+        .options({ rules: { 'label-content-name-mismatch': { enabled: true } } })
+        .analyze();
+      const bad = violations.filter(
+        (v) => v.impact === 'serious' || v.impact === 'critical' || v.id === 'label-content-name-mismatch',
+      );
       expect(bad, `${scheme}/${state}: ${JSON.stringify(bad.map((v) => v.id))}`).toEqual([]);
       await page.keyboard.press('Escape');
       await page.keyboard.type('12+3=');
@@ -145,6 +149,48 @@ test('every control is keyboard reachable with a visible focus ring', async ({ p
 test('button accessible names', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'divide' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'delete' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'equals' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '=', exact: true })).toBeVisible();
   await expect(page.locator('#result')).toHaveAttribute('aria-live', 'polite');
+});
+
+test('R-F1 Enter after clicking keys calculates: 2 + 3 = 5', async ({ page }) => {
+  for (const k of ['2', '+', '3']) await key(page, k).click();
+  await page.keyboard.press('Enter');
+  await expect(result(page)).toHaveText('5');
+  await expect(expression(page)).toHaveText('2 + 3 =');
+});
+
+test('R-F1 theme toggle still toggles with Enter and Space', async ({ page }) => {
+  const toggle = page.getByTestId('theme-toggle');
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('R-F2 every glyph key accessible name contains its visible glyph', async ({ page }) => {
+  for (const k of ['AC', '%', '/', '*', '-', '+', 'SIGN', '.', '=']) {
+    const el = key(page, k);
+    const glyph = ((await el.textContent()) ?? '').trim();
+    const name = await el.evaluate((n) => n.getAttribute('aria-label') ?? n.textContent ?? '');
+    expect(name, `key ${k}`).toContain(glyph);
+  }
+});
+
+test('R-F3 live region announces the operator and the full equation', async ({ page }) => {
+  await page.keyboard.type('12+');
+  await expect(page.locator('#result')).toContainText('12 plus');
+  await page.keyboard.type('7*3=');
+  await expect(page.locator('#result')).toContainText('12 plus 7 times 3 equals 33');
+  expect(await page.locator('#result').getAttribute('aria-live')).toBe('polite');
+});
+
+test('R-F4 200 + 10 % = shows 220', async ({ page }) => {
+  for (const k of ['2', '0', '0', '+', '1', '0', '%', '=']) await key(page, k).click();
+  await expect(result(page)).toHaveText('220');
+});
+
+test('R-h1 page has exactly one h1', async ({ page }) => {
+  await expect(page.locator('h1')).toHaveCount(1);
 });
