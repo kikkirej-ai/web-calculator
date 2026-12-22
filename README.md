@@ -47,7 +47,7 @@ git checkout v1.0.0
 npm ci && npm run build
 ```
 
-The output is a static site in `dist/`. Serve it from any static web host. This repository does not publish or deploy it.
+The output is a static site in `dist/`. Serve it from any static web host. The public site (https://kikkirej-ai.github.io/web-calculator/) is deployed automatically from `main`; see [docs/deployment.md](docs/deployment.md).
 
 ## Project layout
 
